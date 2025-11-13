@@ -58,13 +58,4 @@ SmartLeave+ is a full-stack Node.js + MongoDB web application for managing hiera
 - PATCH `/api/leave/reject/:id` (teacher/hod) – reject
 - GET `/api/notifications` – list my notifications
 
-## Project Structure
-See files under `config/`, `controllers/`, `models/`, `routes/`, `public/`, and `views/`.
 
-## Notes
-- For simplicity, emails (Nodemailer) are not wired; you can add SMTP and trigger emails in controllers.
-- Real-time notifications are broadcast globally; for per-user channels, join user rooms on connect and emit to those rooms.
-- Production hardening: HTTPS, CORS origin restrictions, secure cookies, helmet, rate limiting.
-
-## License
-ISC
