@@ -372,7 +372,8 @@ const getLeaveStats = async (req, res) => {
       monthlyDaysData: [],
       // New: per-month daily map (index 0 = day 1)
       monthlyDailyMap: {},
-      predictionAlerts: []
+      predictionAlerts: [],
+      studentStats: []
     };
 
     // Calculate monthly stats with proper date handling
@@ -491,20 +492,38 @@ const getLeaveStats = async (req, res) => {
     }
 
     // For teacher and HOD, also include student-wise breakdown (for viewing student stats)
-    if ((req.user.role === 'teacher' || req.user.role === 'hod') && false) { // Disabled to show only own leaves
+    if (req.user.role === 'teacher' || req.user.role === 'hod') {
+      // Get students that this teacher/HOD handles
+      const handledStudentsQuery = req.user.role === 'teacher' 
+        ? { classTeacherId: req.user.id, studentId: { $ne: null } }
+        : { hodId: req.user.id, studentId: { $ne: null } };
+      
+      const studentLeaves = await Leave.find(handledStudentsQuery)
+        .populate('studentId', 'name email')
+        .sort({ appliedOn: -1 });
+
+      console.log(`[${req.user.role}] Found ${studentLeaves.length} student leaves for user ${req.user.id}`);
+
       const studentStats = {};
-      leaves.forEach(leave => {
-        const studentId = leave.studentId?._id?.toString() || 'unknown';
+      studentLeaves.forEach(leave => {
+        // Skip if no studentId
+        if (!leave.studentId) {
+          console.log(`Skipping leave ${leave._id} - no studentId`);
+          return;
+        }
+        
+        const studentId = leave.studentId._id.toString();
         if (!studentStats[studentId]) {
           studentStats[studentId] = {
             studentId: studentId,
-            studentName: leave.studentId?.name || 'Unknown',
-            studentEmail: leave.studentId?.email || '',
+            studentName: leave.studentId.name || 'Unknown',
+            studentEmail: leave.studentId.email || '',
             totalLeaves: 0,
             approved: 0,
             rejected: 0,
             pending: 0,
-            monthlyLeaves: {}
+            monthlyLeaves: {},
+            monthlyDailyMap: {}
           };
         }
         studentStats[studentId].totalLeaves++;
@@ -518,8 +537,33 @@ const getLeaveStats = async (req, res) => {
           studentStats[studentId].monthlyLeaves[monthKey] = 0;
         }
         studentStats[studentId].monthlyLeaves[monthKey]++;
+
+        // Add daily map for student leaves
+        const start = new Date(leave.startDate || leave.appliedOn);
+        const end = new Date(leave.endDate || leave.startDate || leave.appliedOn);
+        let cur = new Date(start.getFullYear(), start.getMonth(), 1);
+        const last = new Date(end.getFullYear(), end.getMonth(), 1);
+        while (cur <= last) {
+          const y = cur.getFullYear();
+          const m = cur.getMonth();
+          const monthKey2 = `${y}-${String(m + 1).padStart(2, '0')}`;
+          const dim = daysInMonth(y, m);
+
+          if (!studentStats[studentId].monthlyDailyMap[monthKey2]) {
+            studentStats[studentId].monthlyDailyMap[monthKey2] = Array(dim).fill(0);
+          }
+
+          const startDay = (y === start.getFullYear() && m === start.getMonth()) ? start.getDate() : 1;
+          const endDay = (y === end.getFullYear() && m === end.getMonth()) ? end.getDate() : dim;
+          for (let d = startDay; d <= endDay; d++) {
+            studentStats[studentId].monthlyDailyMap[monthKey2][d - 1] = 1;
+          }
+
+          cur = new Date(y, m + 1, 1);
+        }
       });
       stats.studentStats = Object.values(studentStats);
+      console.log(`[${req.user.role}] Returning ${stats.studentStats.length} students in stats`);
     }
 
     res.json(stats);

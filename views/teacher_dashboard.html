@@ -213,6 +213,11 @@
         allStats = stats;
         pendingLeaves = pending;
         
+        console.log('=== DASHBOARD STATS LOADED ===');
+        console.log('Role:', localStorage.getItem('userRole'));
+        console.log('Stats:', stats);
+        console.log('StudentStats:', stats.studentStats);
+        
         // Update stats
         document.getElementById('totalLeaves').textContent = stats.total || 0;
         document.getElementById('pendingLeaves').textContent = (stats.pendingCT || 0) + (stats.pendingHOD || 0) + (stats.pendingDean || 0);
@@ -242,9 +247,10 @@
 
     function populateStudentSelect(stats) {
       const select = document.getElementById('studentSelect');
-      if (stats.studentStats && stats.studentStats.length > 0) {
+      const studentStats = stats.studentStats || [];
+      if (studentStats && studentStats.length > 0) {
         select.innerHTML = '<option value="">Select Student to View Leave History</option>' +
-          stats.studentStats.map(s => 
+          studentStats.map(s => 
             `<option value="${s.studentId}">${s.studentName} (${s.totalLeaves} leaves)</option>`
           ).join('');
       } else {

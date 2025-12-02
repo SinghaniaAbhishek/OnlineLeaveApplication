@@ -54,6 +54,41 @@ connectDB()
   .then(() => {
     server.listen(PORT, () => {
       console.log(`SmartLeave+ server running on port ${PORT}`);
+
+      const baseUrl = `http://localhost:${PORT}`;
+
+      // Show only the login page link in console
+      try {
+        const fs = require('fs');
+        const viewsDir = path.join(__dirname, 'views');
+        const files = fs.readdirSync(viewsDir);
+        const loginFile = files.find((f) => f.toLowerCase() === 'login.html');
+        if (loginFile) {
+          const loginUrl = `${baseUrl}/views/${loginFile}`;
+          console.log(`Open the login page in your browser: ${loginUrl}`);
+
+          if (process.env.AUTO_OPEN === 'true') {
+            const { exec } = require('child_process');
+            if (process.platform === 'win32') {
+              exec(`cmd /c start "" "${loginUrl}"`, (error) => {
+                if (error) console.error('Failed to open browser:', error.message);
+              });
+            } else if (process.platform === 'darwin') {
+              exec(`open "${loginUrl}"`, (error) => {
+                if (error) console.error('Failed to open browser:', error.message);
+              });
+            } else {
+              exec(`xdg-open "${loginUrl}"`, (error) => {
+                if (error) console.error('Failed to open browser:', error.message);
+              });
+            }
+          }
+        } else {
+          console.log(`login.html not found in views; open the app root: ${baseUrl}`);
+        }
+      } catch (err) {
+        console.log(`Could not read views directory; open the app root: ${baseUrl}`);
+      }
     });
   })
   .catch((err) => {

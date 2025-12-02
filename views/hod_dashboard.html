@@ -239,9 +239,10 @@
 
     function populateStudentSelect(stats) {
       const select = document.getElementById('studentSelect');
-      if (stats.studentStats && stats.studentStats.length > 0) {
+      const studentStats = stats.studentStats || [];
+      if (studentStats && studentStats.length > 0) {
         select.innerHTML = '<option value="">Select Student to View Leave History</option>' +
-          stats.studentStats.map(s => 
+          studentStats.map(s => 
             `<option value="${s.studentId}">${s.studentName} (${s.totalLeaves} leaves)</option>`
           ).join('');
       } else {

@@ -185,6 +185,36 @@
     }
   };
 
+  // Get correct dashboard URL based on user role
+  window.getDashboardURL = () => {
+    const role = localStorage.getItem('userRole');
+    const dashboardMap = {
+      'student': 'dashboard',
+      'teacher': 'teacher_dashboard',
+      'employee': 'employee_dashboard',
+      'hod': 'hod_dashboard',
+      'dean': 'dean_dashboard',
+      'admin': 'admin_dashboard'
+    };
+    return `/views/${dashboardMap[role] || 'dashboard'}.html`;
+  };
+
+  // Update all navigation links dynamically on page load
+  window.updateNavigationLinks = () => {
+    const dashboardURL = window.getDashboardURL();
+    document.querySelectorAll('a.navbar-brand[href*="dashboard"], a[href="/views/dashboard.html"], a[href*="teacher_dashboard"], a[href*="hod_dashboard"], a[href*="employee_dashboard"], a[href*="dean_dashboard"], a[href*="admin_dashboard"]').forEach(link => {
+      const href = link.getAttribute('href');
+      // Only update if it's a dashboard link
+      if (href && (href.includes('dashboard') || href === '/views/dashboard.html')) {
+        link.setAttribute('href', dashboardURL);
+      }
+    });
+  };
+
+  // Call on page load
+  document.addEventListener('DOMContentLoaded', window.updateNavigationLinks);
+  window.updateNavigationLinks();
+
   // Logout function
   window.logout = () => {
     localStorage.removeItem('token');
