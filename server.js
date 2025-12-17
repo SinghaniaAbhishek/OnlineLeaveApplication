@@ -6,6 +6,7 @@ const { Server } = require('socket.io');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const connectDB = require('./config/db');
+const User = require('./models/User');
 
 const authRoutes = require('./routes/authRoutes');
 const leaveRoutes = require('./routes/leaveRoutes');
@@ -51,13 +52,37 @@ io.on('connection', (socket) => {
 const PORT = process.env.PORT || 5000;
 
 connectDB()
-  .then(() => {
+  .then(async () => {
+    // Print admin credentials
+    try {
+      const admin = await User.findOne({ role: 'admin' });
+      if (admin) {
+        console.log('\n' + '='.repeat(60));
+        console.log('📋 ADMIN CREDENTIALS');
+        console.log('='.repeat(60));
+        console.log(`   Email/ID: ${admin.email}`);
+        console.log(`   Password: admin123 (default from seed)`);
+        console.log(`   Role: ${admin.role}`);
+        console.log('='.repeat(60) + '\n');
+      } else {
+        console.log('\n' + '='.repeat(60));
+        console.log('⚠️  No admin user found in database');
+        console.log('   Run "npm run seed" to create admin user');
+        console.log('   Default credentials: admin@example.com / admin123');
+        console.log('='.repeat(60) + '\n');
+      }
+    } catch (err) {
+      console.log('\n⚠️  Could not fetch admin credentials:', err.message);
+      console.log('   Default credentials: admin@example.com / admin123\n');
+    }
+
     server.listen(PORT, () => {
-      console.log(`SmartLeave+ server running on port ${PORT}`);
+      console.log(`✅ SmartLeave+ server running on port ${PORT}`);
+      console.log('');
 
       const baseUrl = `http://localhost:${PORT}`;
 
-      // Show only the login page link in console
+      // Show login page link (clickable in most terminals)
       try {
         const fs = require('fs');
         const viewsDir = path.join(__dirname, 'views');
@@ -65,7 +90,9 @@ connectDB()
         const loginFile = files.find((f) => f.toLowerCase() === 'login.html');
         if (loginFile) {
           const loginUrl = `${baseUrl}/views/${loginFile}`;
-          console.log(`Open the login page in your browser: ${loginUrl}`);
+          console.log('🔗 Login Page (click to open):');
+          console.log(`   ${loginUrl}`);
+          console.log('');
 
           if (process.env.AUTO_OPEN === 'true') {
             const { exec } = require('child_process');
@@ -84,14 +111,14 @@ connectDB()
             }
           }
         } else {
-          console.log(`login.html not found in views; open the app root: ${baseUrl}`);
+          console.log(`⚠️  login.html not found in views; open the app root: ${baseUrl}`);
         }
       } catch (err) {
-        console.log(`Could not read views directory; open the app root: ${baseUrl}`);
+        console.log(`⚠️  Could not read views directory; open the app root: ${baseUrl}`);
       }
     });
   })
   .catch((err) => {
-    console.error('Failed to connect DB', err);
+    console.error('❌ Failed to connect DB', err);
     process.exit(1);
   });
